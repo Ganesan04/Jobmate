@@ -80,14 +80,18 @@ class ChatProvider extends ChangeNotifier {
     required String participantId,
     required String participantName,
     String jobContext = '',
+    String jobId = '',
   }) async {
     final Conversation created = await _repository.startConversation(
       participantId: participantId,
       participantName: participantName,
       jobContext: jobContext,
+      jobId: jobId,
     );
     _conversations = await _repository.conversations();
-    _threads[created.id] = <Message>[];
+    // The backend reuses an existing thread with the same person and job, so
+    // its cached messages are kept rather than blanked.
+    _threads.putIfAbsent(created.id, () => <Message>[]);
     notifyListeners();
     return created;
   }

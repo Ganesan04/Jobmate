@@ -17,7 +17,10 @@ import '../../../core/widgets/status_chip.dart';
 import '../../../models/application.dart';
 import '../../../models/enums.dart';
 import '../../../models/job.dart';
+import '../../../models/messaging.dart';
 import '../../../navigation/app_router.dart';
+import '../../../services/api/api_exception.dart';
+import '../../../state/chat_provider.dart';
 import '../../../state/giver_provider.dart';
 
 /// Applicants for one job with shortlist / reject / select actions and a sticky
@@ -42,6 +45,24 @@ class _JobApplicationsScreenState extends State<JobApplicationsScreen> {
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => context.read<GiverProvider>().refreshApplicants(widget.jobId),
     );
+  }
+
+  /// Opens (or reuses) a chat with the applicant about this job.
+  Future<void> _message(JobApplicant applicant, Job? job) async {
+    final ChatProvider chat = context.read<ChatProvider>();
+    final NavigatorState navigator = Navigator.of(context);
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    try {
+      final Conversation conversation = await chat.startConversation(
+        participantId: applicant.worker.id,
+        participantName: applicant.worker.name,
+        jobId: widget.jobId,
+        jobContext: job?.title ?? '',
+      );
+      await navigator.pushNamed(AppRoutes.chat, arguments: conversation.id);
+    } on ApiException catch (failure) {
+      messenger.showSnackBar(SnackBar(content: Text(failure.message)));
+    }
   }
 
   @override
@@ -175,6 +196,7 @@ class _JobApplicationsScreenState extends State<JobApplicationsScreen> {
                                     'applicantId': applicant.id,
                                   },
                                 ),
+                                onMessage: () => _message(applicant, job),
                               ),
                             ),
                         ],

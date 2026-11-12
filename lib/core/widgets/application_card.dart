@@ -149,6 +149,7 @@ class ApplicantCard extends StatelessWidget {
     this.onReject,
     this.onSelect,
     this.onViewProfile,
+    this.onMessage,
     this.onPay,
     this.selectionMode = false,
     this.isSelected = false,
@@ -162,6 +163,9 @@ class ApplicantCard extends StatelessWidget {
   final VoidCallback? onReject;
   final VoidCallback? onSelect;
   final VoidCallback? onViewProfile;
+
+  /// Opens a chat with the applicant. Hidden when null.
+  final VoidCallback? onMessage;
   final VoidCallback? onPay;
   final bool selectionMode;
   final bool isSelected;
@@ -319,6 +323,18 @@ class ApplicantCard extends StatelessWidget {
               onPay: onPay,
               selectionLocked: selectionLocked,
             ),
+            if (onMessage != null) ...<Widget>[
+              const SizedBox(height: AppSpacing.xs),
+              OutlinedButton.icon(
+                onPressed: onMessage,
+                icon: const Icon(Icons.chat_bubble_outline_rounded, size: 17),
+                label: const Text('Message'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(42),
+                  side: const BorderSide(color: AppColors.border),
+                ),
+              ),
+            ],
           ],
         ],
       ),

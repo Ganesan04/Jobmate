@@ -17,6 +17,7 @@ import '../../../core/widgets/status_chip.dart';
 import '../../../models/enums.dart';
 import '../../../models/job.dart';
 import '../../../navigation/app_router.dart';
+import '../../../services/api/api_exception.dart';
 import '../../../state/job_feed_provider.dart';
 
 /// Search Jobs: query box, sort row, filter sheet and the result list.
@@ -34,7 +35,10 @@ class _SearchJobsScreenState extends State<SearchJobsScreen> {
   JobSort _sort = JobSort.newest;
   List<Job> _results = <Job>[];
   bool _loading = false;
-  bool _searched = false;
+  String? _error;
+
+  bool get _hasCriteria =>
+      _filter.query.isNotEmpty || _filter.activeCount > 0;
 
   @override
   void initState() {
@@ -54,15 +58,22 @@ class _SearchJobsScreenState extends State<SearchJobsScreen> {
   }
 
   Future<void> _runSearch() async {
-    setState(() => _loading = true);
-    final JobFeedProvider feed = context.read<JobFeedProvider>();
-    final List<Job> results = await feed.search(_filter, _sort);
-    if (!mounted) return;
     setState(() {
-      _results = results;
-      _loading = false;
-      _searched = true;
+      _loading = true;
+      _error = null;
     });
+    final JobFeedProvider feed = context.read<JobFeedProvider>();
+    try {
+      final List<Job> results = await feed.search(_filter, _sort);
+      if (!mounted) return;
+      setState(() => _results = results);
+    } on ApiException catch (failure) {
+      if (mounted) setState(() => _error = failure.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Could not load jobs.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   void _onQueryChanged(String value) {
@@ -165,8 +176,18 @@ class _SearchJobsScreenState extends State<SearchJobsScreen> {
           Expanded(
             child: _loading && _results.isEmpty
                 ? const JobCardSkeleton()
+                : _error != null && _results.isEmpty
+                ? ErrorStateView(
+                    title: 'Could not load work',
+                    message: _error!,
+                    onRetry: _runSearch,
+                  )
                 : _results.isEmpty
-                ? _EmptyResults(onClear: _clearAll, searched: _searched)
+                ? _EmptyResults(
+                    onClear: _clearAll,
+                    onRefresh: _runSearch,
+                    hasCriteria: _hasCriteria,
+                  )
                 : RefreshIndicator(
                     onRefresh: _runSearch,
                     child: ListView(
@@ -212,18 +233,31 @@ class _SearchJobsScreenState extends State<SearchJobsScreen> {
 }
 
 class _EmptyResults extends StatelessWidget {
-  const _EmptyResults({required this.onClear, required this.searched});
+  const _EmptyResults({
+    required this.onClear,
+    required this.onRefresh,
+    required this.hasCriteria,
+  });
 
   final VoidCallback onClear;
-  final bool searched;
+  final VoidCallback onRefresh;
+  final bool hasCriteria;
 
   @override
   Widget build(BuildContext context) {
+    if (!hasCriteria) {
+      return EmptyStateView(
+        title: 'No work available yet',
+        message:
+            'No work givers have posted jobs right now. Check back later.',
+        icon: Icons.work_off_outlined,
+        actionLabel: 'Refresh',
+        onAction: onRefresh,
+      );
+    }
     return EmptyStateView(
       title: 'No jobs matched',
-      message: searched
-          ? 'Try removing a filter or searching a different keyword.'
-          : 'Pull to refresh or check back later.',
+      message: 'Try removing a filter or searching a different keyword.',
       icon: Icons.search_off_rounded,
       actionLabel: 'Clear filters',
       onAction: onClear,

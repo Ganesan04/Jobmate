@@ -809,6 +809,10 @@ class _FakeMessagingRepository implements MessagingRepository {
     String jobContext = '',
     String? jobId,
   }) async {
+    // Like the backend: an existing thread with the same person is reused.
+    for (final Conversation existing in _store.conversations) {
+      if (existing.participantId == participantId) return existing;
+    }
     final Conversation created = Conversation(
       id: _store.nextId('c'),
       participantId: participantId,

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jobmate/app.dart';
+import 'package:jobmate/features/giver/screens/job_applications_screen.dart';
+import 'package:jobmate/features/giver/screens/select_worker_screen.dart';
 import 'package:jobmate/navigation/app_router.dart';
 import 'package:jobmate/navigation/route_table.dart';
 
@@ -94,6 +96,38 @@ void main() {
         ),
       );
       expect(payment, isNotNull);
+    });
+
+    testWidgets('job screens get the job id whether passed bare or in a map', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(const SizedBox());
+      final BuildContext context = tester.element(find.byType(SizedBox));
+      Widget screenFor(String name, Object arguments) =>
+          (RouteTable.onGenerateRoute(
+                    RouteSettings(name: name, arguments: arguments),
+                  )!
+                  as MaterialPageRoute<dynamic>)
+              .builder(context);
+
+      // My jobs, Home and notifications pass the bare id; the applicants
+      // screen passes a map to Select worker.
+      for (final Object arguments in <Object>[
+        'JOB-1',
+        <String, dynamic>{'jobId': 'JOB-1', 'applicantId': 'A-1'},
+      ]) {
+        expect(
+          (screenFor(AppRoutes.jobApplications, arguments)
+                  as JobApplicationsScreen)
+              .jobId,
+          'JOB-1',
+        );
+        expect(
+          (screenFor(AppRoutes.selectWorker, arguments) as SelectWorkerScreen)
+              .jobId,
+          'JOB-1',
+        );
+      }
     });
   });
 

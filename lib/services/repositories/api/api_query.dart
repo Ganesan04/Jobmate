@@ -7,20 +7,10 @@ import '../../../models/job.dart';
 Map<String, Object?> pageArgs({int page = 1, int pageSize = 50}) =>
     <String, Object?>{'Page': page, 'PageSize': pageSize};
 
-/// `SortBy` values for the job feed.
-///
-/// The API takes these as free-form strings and the spec does not enumerate
-/// them, so these mirror the `JobDto` property names. If the backend rejects
-/// one it is ignored server-side and the default order is used.
-String wireJobSortBy(JobSort sort) => switch (sort) {
-  JobSort.newest => 'createdAt',
-  JobSort.payHigh => 'pay',
-  JobSort.payLow => 'pay',
-  JobSort.nearest => 'distanceKm',
-};
-
-/// `pay` is sorted in both directions, so the flag differs per option.
-bool wireJobSortDescending(JobSort sort) => sort == JobSort.payHigh;
+/// `SortBy` values for the job feed. The API validates against the keys
+/// `newest, payHigh, payLow, nearest, applicants, soonest` and answers an
+/// unknown key with an error, so the enum names are sent as-is.
+String wireJobSortBy(JobSort sort) => sort.name;
 
 /// Normalises a time-of-day string to the 24-hour `HH:mm:ss` form the API's
 /// `TimeOnly` fields bind from.

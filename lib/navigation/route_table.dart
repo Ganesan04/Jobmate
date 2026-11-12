@@ -64,6 +64,12 @@ abstract final class RouteTable {
   static String _arg(RouteSettings settings, String key) =>
       _args(settings)[key]?.toString() ?? '';
 
+  /// The job id for job-scoped screens. Callers and notification deep links
+  /// pass either the bare id or a `{'jobId': ...}` map, so both are accepted.
+  static String _jobId(RouteSettings settings) => settings.arguments is Map
+      ? _arg(settings, 'jobId')
+      : _id(settings);
+
   static Widget? _screenFor(String? name, Object? arguments) {
     final RouteSettings settings = RouteSettings(
       name: name,
@@ -114,9 +120,9 @@ abstract final class RouteTable {
       case AppRoutes.myJobs:
         return const MyJobsScreen();
       case AppRoutes.jobApplications:
-        return JobApplicationsScreen(jobId: _arg(settings, 'jobId'));
+        return JobApplicationsScreen(jobId: _jobId(settings));
       case AppRoutes.selectWorker:
-        return SelectWorkerScreen(jobId: _id(settings));
+        return SelectWorkerScreen(jobId: _jobId(settings));
       case AppRoutes.payment:
         return PaymentScreen(
           jobId: _arg(settings, 'jobId'),

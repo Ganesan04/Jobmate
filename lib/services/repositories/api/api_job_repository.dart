@@ -142,7 +142,7 @@ class ApiJobRepository implements JobRepository {
   @override
   Future<List<Job>> nearbyJobs(int limit) => _search(<String, Object?>{
     'Statuses': <String>[wireJobStatus(JobStatus.active)],
-    'SortBy': 'distanceKm',
+    'SortBy': wireJobSortBy(JobSort.nearest),
     'Take': limit,
   });
 
@@ -171,8 +171,8 @@ class ApiJobRepository implements JobRepository {
         if (filter.jobType != null) 'JobType': wireJobType(filter.jobType!),
         if (filter.verifiedOnly) 'VerifiedGiverOnly': true,
         if (filter.urgentOnly) 'UrgentOnly': true,
+        'Statuses': <String>[wireJobStatus(JobStatus.active)],
         'SortBy': wireJobSortBy(sort),
-        'Descending': wireJobSortDescending(sort),
       };
 
   /// Builds the `CreateJobRequest` / `UpdateJobRequest` payload.

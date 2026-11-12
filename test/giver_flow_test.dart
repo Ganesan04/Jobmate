@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jobmate/app.dart';
 import 'package:jobmate/core/widgets/app_text_field.dart';
+import 'package:jobmate/features/common/screens/chat_screen.dart';
 import 'package:jobmate/features/giver/screens/create_job_screen.dart';
 import 'package:jobmate/features/giver/screens/giver_home_screen.dart';
 import 'package:jobmate/features/giver/screens/my_jobs_screen.dart';
@@ -12,6 +13,7 @@ import 'package:jobmate/models/earning.dart';
 import 'package:jobmate/models/enums.dart';
 import 'package:jobmate/models/job.dart';
 import 'package:jobmate/models/job_draft.dart';
+import 'package:jobmate/navigation/app_router.dart';
 import 'package:jobmate/services/repositories/application_repository.dart';
 import 'package:jobmate/services/repositories/earning_repository.dart';
 import 'package:jobmate/services/service_locator.dart';
@@ -82,6 +84,35 @@ void main() {
         expect(find.text(label), findsWidgets, reason: 'missing tab $label');
       }
       expect(find.text('Find work'), findsNothing);
+    });
+
+    testWidgets('applicants show for a job and can be messaged', (
+      WidgetTester tester,
+    ) async {
+      // Tall enough that the sticky "Select workers" bar does not cover a card.
+      tester.view.physicalSize = const Size(1000, 2600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final (AuthProvider _, GiverProvider giver) = await pumpAsGiver(tester);
+      final Job job = giver.myJobs.firstWhere(
+        (Job j) => giver.applicantsForJob(j.id).isNotEmpty,
+      );
+      final JobApplicant applicant = giver.applicantsForJob(job.id).first;
+
+      // Opened with the bare job id, exactly as My jobs and Home do.
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .pushNamed(AppRoutes.jobApplications, arguments: job.id);
+      await tester.pumpAndSettle();
+
+      expect(find.text('No applicants yet'), findsNothing);
+      expect(find.text(applicant.worker.name), findsWidgets);
+
+      await tester.tap(find.text('Message').first);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ChatScreen), findsOneWidget);
+      expect(find.text(applicant.worker.name), findsWidgets);
     });
 
     testWidgets('create job wizard blocks an empty step 1', (
